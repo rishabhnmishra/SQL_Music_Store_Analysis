@@ -190,7 +190,7 @@ For countries where the top amount spent is shared, provide all customers who sp
 /* Steps to Solve:  Similar to the above question. There are two parts in question- 
 first find the most spent on music for each country and second filter the data for respective customers. */
 
-/* Method 1: using CTE */
+/* Method 1: using CTE method 1 */
 
 WITH Customter_with_country AS (
 		SELECT customer.customer_id,first_name,last_name,billing_country,SUM(total) AS total_spending,
@@ -201,8 +201,42 @@ WITH Customter_with_country AS (
 		ORDER BY 4 ASC,5 DESC)
 SELECT * FROM Customter_with_country WHERE RowNo <= 1
 
+/* Method 2: using CTE method 2 */
 
-/* Method 2: Using Recursive */
+WITH top_customer_spent
+AS
+(
+SELECT DISTINCT c.country,
+       CONCAT(c.first_name,' ',c.last_name) AS customer_name,
+       ROUND(SUM(il.quantity * il.unit_price),2) AS customer_spend
+FROM customer c
+JOIN invoice i
+ON c.customer_id = i.customer_id
+JOIN invoice_line il
+ON i.invoice_id = il.invoice_id
+GROUP BY 1,2
+ORDER BY customer_spend DESC
+),
+
+ranked_cust_spend
+AS
+(
+SELECT *,
+	   RANK() OVER(
+			  PARTITION BY c.country
+              ORDER BY c.customer_spend DESC
+       ) AS rnk
+FROM top_customer_spent c
+)
+
+SELECT c.country,
+       c.customer_name,
+       c.customer_spend
+FROM ranked_cust_spend c
+WHERE c.rnk = 1;
+
+
+/* Method 3: Using Recursive */
 
 WITH RECURSIVE 
 	customter_with_country AS (
